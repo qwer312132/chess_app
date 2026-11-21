@@ -3,6 +3,7 @@ import { Chess, Square } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
 import type { Arrow, EngineLine, MoveStat, Orientation } from './types/chess';
 import EvalBar from './components/EvalBar';
+import EnginePanel from './components/EnginePanel';
 
 
 
@@ -235,7 +236,6 @@ function App() {
       : [];
 
   const combinedArrows: Arrow[] = [...arrows, ...engineArrow];
-  const whitePercent = getWhiteBarPercent(topLine?.score);
   return (
     <div style={{ width: '500px', margin: '50px auto', textAlign: 'center', fontFamily: 'sans-serif' }}>
       <h2>我的西洋棋資料庫</h2>
@@ -265,7 +265,7 @@ function App() {
       <Chessboard 
         position={displayFen()} 
         onPieceDrop={onDrop}
-        customArrows={combinedArrows} // 顯示歷史勝率箭頭 + 引擎推薦箭頭
+        customArrows={arrows} // 顯示歷史勝率箭頭 + 引擎推薦箭頭
         boardOrientation={orientation} // 透過這個屬性翻轉棋盤
       />
       
@@ -341,39 +341,7 @@ function App() {
             })}
         </div>
         {/* 新增：Stockfish 引擎分析面板 */}
-        <div style={{ marginBottom: '15px', padding: '10px', border: '1px solid #1e90ff', backgroundColor: '#f5faff' }}>
-          <h4 style={{ margin: '0 0 8px 0', display: 'flex', justifyContent: 'space-between' }}>
-            <span>Stockfish 分析 (深度 15)</span>
-            {isAnalyzing && <span style={{ fontSize: '12px', color: '#888' }}>計算中...</span>}
-          </h4>
-          {!showEngine ? (
-            <div style={{ fontSize: '13px', color: '#666' }}>引擎已關閉</div>
-          ) : engineLines.length === 0 ? (
-            <div style={{ fontSize: '13px', color: '#666' }}>等待分析結果...</div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px' }}>
-              {engineLines.map((line, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    padding: '4px 6px',
-                    backgroundColor: idx === 0 ? '#e0f0ff' : 'transparent',
-                    borderRadius: '4px',
-                  }}
-                >
-                  <span>
-                    <strong>#{idx + 1}</strong> {line.move_san ?? '-'}
-                  </span>
-                  <span style={{ fontFamily: 'monospace', fontWeight: 'bold' }}>
-                    {formatScore(line.score)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <EnginePanel isAnalyzing={isAnalyzing} showEngine={showEngine} engineLines={engineLines} />
       </div>
     </div>
   );
