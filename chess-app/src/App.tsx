@@ -5,6 +5,7 @@ import type { Arrow, EngineLine, MoveStat, Orientation } from './types/chess';
 import EvalBar from './components/EvalBar';
 import EnginePanel from './components/EnginePanel';
 import StatsPanel from './components/StatsPanel';
+import MoveHistory from './components/MoveHistory';
 
 
 
@@ -193,36 +194,6 @@ function App() {
       return tempGame.fen();
   };
 
-  // 跳到最開始
-  const goToStart = () => setCurrentMoveIndex(-1);
-  
-  // 上一步
-  const goBack = () => {
-      const index = currentMoveIndex === -1 ? -1 : currentMoveIndex - 1;
-      if (index >= -1) setCurrentMoveIndex(index);
-  };
-  
-  // 下一步
-  const goForward = () => {
-      const index = currentMoveIndex;
-      if (index < game.history().length) setCurrentMoveIndex(index + 1);
-  };
-  
-  // 跳到最新步數
-  const goToEnd = () => setCurrentMoveIndex(game.history().length - 1);
-
-  // 將引擎分數換算成白方評分條的高度百分比 (0% ~ 100%)
-  const getWhiteBarPercent = (score: number | string | undefined): number => {
-    if (score === undefined) return 50;
-    if (typeof score === 'string') {
-      // "M3" 代表白方必殺 (100%)，"M-3" 代表黑方必殺 (0%)
-      return score.startsWith('M-') ? 0 : 100;
-    }
-    // 將分數限制在 -10 到 +10 之間，線性對應到 5% ~ 95%
-    const clamped = Math.max(-10, Math.min(10, score));
-    return 50 + (clamped / 10) * 45;
-  };
-
   // 取出引擎第一推薦走法，畫成藍色箭頭與原本的歷史勝率箭頭合併
   const topLine = engineLines[0];
   const engineArrow: Arrow[] =
@@ -256,7 +227,6 @@ function App() {
           Stockfish：{showEngine ? '開啟' : '關閉'}
         </button>
       <EvalBar score={topLine?.score} orientation={orientation} />
-        
       <Chessboard 
         position={displayFen()} 
         onPieceDrop={onDrop}
@@ -265,49 +235,11 @@ function App() {
       />
       
       <div style={{ width: '300px', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
-            <button onClick={goToStart} disabled={currentMoveIndex === -1}>|&lt;</button>
-            <button onClick={goBack} disabled={currentMoveIndex === -1}>&lt;</button>
-            <button onClick={goForward} disabled={currentMoveIndex === game.history().length - 1}>&gt;</button>
-            <button onClick={goToEnd} disabled={currentMoveIndex === game.history().length - 1}>&gt;|</button>
-        </div>
+        <MoveHistory history={game.history()} currentMoveIndex={currentMoveIndex} onSelectMove={setCurrentMoveIndex} />
+        
         {/* 新增：當前局面勝率統計面板 */}
         <StatsPanel moveStats={currentStats} />
-        <div style={{ 
-            flexGrow: 1, 
-            border: '1px solid #ccc', 
-            padding: '10px', 
-            overflowY: 'auto',
-            maxHeight: '500px',
-            backgroundColor: '#f9f9f9',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignContent: 'flex-start'
-        }}>
-            {game.history().map((move, index) => {
-                // 將一維陣列轉換為回合制的顯示 (例如 "1. e4 e5")
-                const isWhiteMove = index % 2 === 0;
-                const turnNumber = Math.floor(index / 2) + 1;
-                
-                // 判斷這一步是否為現在正在看的那一步 (標示背景色)
-                const isCurrent = index === (currentMoveIndex === -1 ? game.history().length - 1 : currentMoveIndex);
-                
-                return (
-                    <span key={index} style={{ 
-                        width: isWhiteMove ? '60px' : '40px',
-                        padding: '2px 5px',
-                        cursor: 'pointer',
-                        backgroundColor: isCurrent ? '#a3d1ff' : 'transparent',
-                        fontWeight: isCurrent ? 'bold' : 'normal'
-                    }}
-                    onClick={() => setCurrentMoveIndex(index)} // 點擊記譜可以直接跳到該步！
-                    >
-                        {isWhiteMove && <span style={{ color: '#888', marginRight: '5px' }}>{turnNumber}.</span>}
-                        {move}
-                    </span>
-                );
-            })}
-        </div>
+        
         {/* 新增：Stockfish 引擎分析面板 */}
         <EnginePanel isAnalyzing={isAnalyzing} showEngine={showEngine} engineLines={engineLines} />
       </div>
