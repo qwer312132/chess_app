@@ -1,15 +1,11 @@
 import type { EngineLine } from '../types/chess';
+import formatScore from '../utils/chessHelper';
 
 interface EnginePanelProps {
   isAnalyzing: boolean;
   showEngine: boolean;
   engineLines: EngineLine[]; // 代表「裝著多個 EngineLine 物件的陣列」
 }
-const formatScore = (score: number | string | undefined): string => {
-    if (score === undefined) return '0.00';
-    if (typeof score === 'string') return score;
-    return score > 0 ? `+${score.toFixed(2)}` : score.toFixed(2);
-  };
 
 function EnginePanel({ isAnalyzing, showEngine, engineLines }: EnginePanelProps) {
 

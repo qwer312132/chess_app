@@ -1,5 +1,5 @@
 import type { Orientation } from '../types/chess';
-
+import formatScore from '../utils/chessHelper';
 // 1. 定義規格書：規定父層使用 <EvalBar /> 時要傳入這兩個資料
 interface EvalBarProps {
   score?: number | string;  // 加上「?」代表選填（還沒算出分數時可能是 undefined）
@@ -16,11 +16,6 @@ const getWhiteBarPercent = (score: number | string | undefined): number => {
   return 50 + (clamped / 10) * 45;
 };
 
-const formatScore = (score: number | string | undefined): string => {
-  if (score === undefined) return '0.00';
-  if (typeof score === 'string') return score;
-  return score > 0 ? `+${score.toFixed(2)}` : score.toFixed(2);
-};
 
 // 3. 在小括號裡用解構語法 { score, orientation } 接收 Props
 function EvalBar({ score, orientation }: EvalBarProps) {

@@ -222,12 +222,6 @@ function App() {
     return 50 + (clamped / 10) * 45;
   };
 
-  const formatScore = (score: number | string | undefined): string => {
-    if (score === undefined) return '0.00';
-    if (typeof score === 'string') return score;
-    return score > 0 ? `+${score.toFixed(2)}` : score.toFixed(2);
-  };
-
   // 取出引擎第一推薦走法，畫成藍色箭頭與原本的歷史勝率箭頭合併
   const topLine = engineLines[0];
   const engineArrow: Arrow[] =
