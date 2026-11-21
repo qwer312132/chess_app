@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Chess, Square } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
 import type { Arrow, EngineLine, MoveStat, Orientation } from './types/chess';
+import EvalBar from './components/EvalBar';
 
 
 
@@ -259,42 +260,7 @@ function App() {
         >
           Stockfish：{showEngine ? '開啟' : '關閉'}
         </button>
-      <div
-        style={{
-          width: '28px',
-          height: '500px',
-          backgroundColor: '#333',
-          border: '1px solid #999',
-          display: 'flex',
-          flexDirection: orientation === 'white' ? 'column-reverse' : 'column',
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            height: `${whitePercent}%`,
-            backgroundColor: '#f0f0f0',
-            transition: 'height 0.3s ease',
-          }}
-        />
-        <span
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            fontSize: '10px',
-            fontWeight: 'bold',
-            color: '#ff6b00',
-            backgroundColor: 'rgba(255,255,255,0.85)',
-            padding: '1px 2px',
-            borderRadius: '2px',
-          }}
-        >
-          {formatScore(topLine?.score)}
-        </span>
-      </div>
+      <EvalBar score={topLine?.score} orientation={orientation} />
         
       <Chessboard 
         position={displayFen()} 
