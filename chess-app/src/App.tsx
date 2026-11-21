@@ -1,21 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Chess, Square } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
+import type { Arrow, EngineLine, MoveStat, Orientation } from './types/chess';
 
-type Arrow = [Square, Square, string];
-interface EngineLine {
-  score: number | string; // 數字分數（如 0.25）或將殺字串（如 "M3"）
-  move_san: string | null;
-  from: string | null;
-  to: string | null;
-}
+
+
 
 function App() {
   const [game, setGame] = useState(new Chess());
   const [arrows, setArrows] = useState<Arrow[]>([]);
-  const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [orientation, setOrientation] = useState<Orientation>('white');
   const [currentMoveIndex, setCurrentMoveIndex] = useState(-1);
-  const [currentStats, setCurrentStats] = useState<Record<string, { wins: number, total: number, winRate: number }>>({});
+  const [currentStats, setCurrentStats] = useState<Record<string, MoveStat>>({});
   const [engineLines, setEngineLines] = useState<EngineLine[]>([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showEngine, setShowEngine] = useState(true); // 可隨時開關引擎
@@ -71,14 +67,14 @@ function App() {
             return;
         }
         
-        const moveStats: Record<string, { wins: number, total: number }> = {};
+        const moveStats: Record<string, MoveStat> = {};
         
         data.stats.forEach((statInfo: any) => {
           const move = statInfo[0];
           const result = statInfo[1];
           const count = statInfo[2];
 
-          if (!moveStats[move]) moveStats[move] = { wins: 0, total: 0 };
+          if (!moveStats[move]) moveStats[move] = { wins: 0, total: 0, winRate: 0 };
           moveStats[move].total += count;
           
           // 勝率計算：現在我們只抓自己的對局，所以只要贏了就算勝利
@@ -95,7 +91,7 @@ function App() {
                maxCount = moveStats[move].total;
            }
         });
-        const processedStats: Record<string, { wins: number, total: number, winRate: number }> = {};
+        const processedStats: Record<string, MoveStat> = {};
         Object.keys(moveStats).forEach(move => {
           const stats = moveStats[move];
           if (stats.total === 0) return;
@@ -303,7 +299,7 @@ function App() {
       <Chessboard 
         position={displayFen()} 
         onPieceDrop={onDrop}
-        customArrows={arrows} 
+        customArrows={combinedArrows} // 顯示歷史勝率箭頭 + 引擎推薦箭頭
         boardOrientation={orientation} // 透過這個屬性翻轉棋盤
       />
       
