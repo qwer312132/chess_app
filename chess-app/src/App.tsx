@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Chess, Square } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
 import type { Arrow, EngineLine, MoveStat, Orientation } from './types/chess';
+import { fetchEngineAnalysis, fetchMoveStats } from './services/chessApi';
 import EvalBar from './components/EvalBar';
 import EnginePanel from './components/EnginePanel';
 import StatsPanel from './components/StatsPanel';
@@ -29,110 +30,81 @@ function App() {
       return;
     }
 
-    const controller = new AbortController();
+    let cancelled = false;
+
     setIsAnalyzing(true);
 
     // 延遲 300ms 再發請求，避免快速連按上/下一步時重複啟動多個引擎
-    const timer = setTimeout(() => {
-      fetch(
-        `http://127.0.0.1:8000/api/engine?fen=${encodeURIComponent(currentFen)}&depth=15&multipv=3`,
-        { signal: controller.signal }
-      )
-        .then(res => res.json())
-        .then(data => {
-          if (data.analysis) {
-            setEngineLines(data.analysis);
-          }
+    const timer = setTimeout(async () => {
+      try {
+        const lines = await fetchEngineAnalysis(currentFen, 15, 3);
+        if (!cancelled) {
+          setEngineLines(lines);
           setIsAnalyzing(false);
-        })
-        .catch(err => {
-          if (err.name !== 'AbortError') {
-            console.error("獲取 Stockfish 分析失敗:", err);
-            setIsAnalyzing(false);
-          }
-        });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error('獲取 Stockfish 分析失敗:', err);
+          setIsAnalyzing(false);
+        }
+      }
     }, 300);
 
     // 切換到下一個盤面時，取消還沒跑完的舊請求
     return () => {
       clearTimeout(timer);
-      controller.abort();
+      cancelled = true;
     };
   }, [game.fen(), showEngine]);
   useEffect(() => {
     const currentFen = game.fen();
     
+    let cancelled = false;
+
     // 呼叫 API 時帶上 player_color 參數
-    fetch(`http://127.0.0.1:8000/api/analysis?fen=${encodeURIComponent(currentFen)}&player_color=${orientation}`)
-      .then(res => res.json())
-      .then(data => {
-        if (!data.stats || data.stats.length === 0) {
-            setArrows([]); 
+    fetchMoveStats(currentFen, orientation)
+      .then(stats => {
+        if (cancelled) return;
+
+        if (Object.keys(stats).length === 0) {
+            setArrows([]);
+            setCurrentStats({});
             return;
         }
-        
-        const moveStats: Record<string, MoveStat> = {};
-        
-        data.stats.forEach((statInfo: any) => {
-          const move = statInfo[0];
-          const result = statInfo[1];
-          const count = statInfo[2];
-
-          if (!moveStats[move]) moveStats[move] = { wins: 0, total: 0, winRate: 0 };
-          moveStats[move].total += count;
-          
-          // 勝率計算：現在我們只抓自己的對局，所以只要贏了就算勝利
-          // 如果視角是白方，"1-0" 算贏；如果視角是黑方，"0-1" 算贏
-          if ((orientation === 'white' && result === "1-0") || (orientation === 'black' && result === "0-1")) {
-            moveStats[move].wins += count;
-          }
-        });
 
         const newArrows: Arrow[] = [];
         let maxCount = 0;
-        Object.keys(moveStats).forEach(move => {
-           if (moveStats[move].total > maxCount) {
-               maxCount = moveStats[move].total;
+        Object.keys(stats).forEach(move => {
+           if (stats[move].total > maxCount) {
+               maxCount = stats[move].total;
            }
         });
-        const processedStats: Record<string, MoveStat> = {};
-        Object.keys(moveStats).forEach(move => {
-          const stats = moveStats[move];
-          if (stats.total === 0) return;
-          
-          const winRate = stats.wins / stats.total;
-          processedStats[move] = { wins: stats.wins, total: stats.total, winRate: winRate };
-          
+
+        Object.keys(stats).forEach(move => {
+          const stat = stats[move];
+          if (stat.total === 0) return;
+
+          const winRate = stat.winRate;
+
           let r = 255;
           let g = 255;
           const b = 0; // 藍色通道保持 0，產生紅黃綠漸層
 
           if (winRate < 0.5) {
-              // 0% 到 50%：紅色滿，綠色從 0 升到 255
-              // 當 winRate = 0，g = 0
-              // 當 winRate = 0.5，g = 255
               g = Math.round(winRate * 2 * 255);
           } else {
-              // 50% 到 100%：綠色滿，紅色從 255 降到 0
-              // 當 winRate = 0.5，r = 255
-              // 當 winRate = 1.0，r = 0
               r = Math.round((1 - winRate) * 2 * 255);
           }
-          
-          // 計算透明度 Alpha (正規化)
-          // 最少給 0.2 的透明度，免得只有下過 1 次的箭頭完全看不見
-          // 最多 1.0 完全不透明
+
           let alpha = 0.2;
           if (maxCount > 0) {
-              // 依比例加上 0.8 的彈性空間
-              alpha = 0.2 + (stats.total / maxCount) * 0.8;
+              alpha = 0.2 + (stat.total / maxCount) * 0.8;
           }
 
-          // 為了視覺柔和一點，我們不要用純紅純綠，稍微加一點其他色光
           const color = `rgb(${r}, ${g}, ${b}, ${alpha.toFixed(2)})`;
-          
+
           try {
-             const tempGame = new Chess(currentFen); 
+             const tempGame = new Chess(currentFen);
              const moveDetails = tempGame.move(move);
              if (moveDetails) {
                  newArrows.push([moveDetails.from as Square, moveDetails.to as Square, color]);
@@ -141,10 +113,13 @@ function App() {
         });
 
         setArrows(newArrows);
-        setCurrentStats(processedStats); // 把算好的統計數據存進 state
+        setCurrentStats(stats);
       })
-      .catch(err => console.error("獲取勝率失敗:", err));
-      
+      .catch(err => console.error('獲取勝率失敗:', err));
+
+    return () => {
+      cancelled = true;
+    };
   }, [game.fen(), orientation]); // 將 orientation 加入依賴陣列，切換視角時自動重新拉資料
 
   function onDrop(sourceSquare: string, targetSquare: string): boolean {
