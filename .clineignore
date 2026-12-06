@@ -1,0 +1,87 @@
+# ==========================================
+# 1. Python 虛擬環境與快取 (極耗 Token)
+# ==========================================
+venv/
+.venv/
+env/
+.env/
+virtualenv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+.eggs/
+wheelhouse/
+
+# ==========================================
+# 2. 前端與網頁依賴、編譯產物 (極耗 Token)
+# ==========================================
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+.output/
+out/
+.vite/
+.cache/
+.parcel-cache/
+coverage/
+*.min.js
+*.min.css
+*.map
+
+# ==========================================
+# 3. 套件鎖定檔 (單一檔案動輒數萬行)
+# ==========================================
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+poetry.lock
+uv.lock
+Pipfile.lock
+
+# ==========================================
+# 4. 版本控制與編輯器設定
+# ==========================================
+.git/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ==========================================
+# 5. 資料集、模型權重、資料庫與大型二進位檔
+# ==========================================
+*.sqlite
+*.sqlite3
+*.db
+*.csv
+*.parquet
+*.json.gz
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.bin
+*.pkl
+*.h5
+*.zip
+*.tar.gz
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.mp4
+
+# ==========================================
+# 6. 記錄檔與敏感環境變數
+# ==========================================
+*.log
+logs/
+.env
+.env.*

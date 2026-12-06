@@ -1,0 +1,7 @@
+{
+  "name": "chess-app-monorepo",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix chess-app run test:harness"
+  }
+}

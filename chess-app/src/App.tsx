@@ -7,6 +7,7 @@ import EvalBar from './components/EvalBar';
 import EnginePanel from './components/EnginePanel';
 import StatsPanel from './components/StatsPanel';
 import MoveHistory from './components/MoveHistory';
+import { getFenAtMoveIndex } from './utils/chessHelper';
 
 function App() {
   const [game, setGame] = useState(new Chess());
@@ -19,17 +20,7 @@ function App() {
   const [showEngine, setShowEngine] = useState(true);
 
   const viewFen = useMemo(() => {
-    const history = game.history();
-    const lastIndex = history.length - 1;
-    const targetIndex = currentMoveIndex === -1 ? lastIndex : currentMoveIndex;
-    if (targetIndex === lastIndex) {
-      return game.fen();
-    }
-    const tempGame = new Chess();
-    for (let i = 0; i <= targetIndex; i++) {
-      tempGame.move(history[i]);
-    }
-    return tempGame.fen();
+    return getFenAtMoveIndex(game.history(), currentMoveIndex);
   }, [game, currentMoveIndex]);
 
   useEffect(() => {
@@ -90,13 +81,14 @@ function App() {
   function onDrop(sourceSquare: string, targetSquare: string): boolean {
     const gameCopy = new Chess();
     const history = game.history();
-    const endIndex = currentMoveIndex === -1 ? history.length - 1 : currentMoveIndex;
+    // 從目前查看的步數開始演戏。currentMoveIndex = -1 表示初始盤面，無需演戏。
+    const endIndex = currentMoveIndex === -1 ? -1 : currentMoveIndex;
     for (let i = 0; i <= endIndex; i++) { gameCopy.move(history[i]); }
     try {
       const move = gameCopy.move({ from: sourceSquare, to: targetSquare, promotion: 'q' });
       if (move === null) return false;
       setGame(gameCopy);
-      setCurrentMoveIndex(gameCopy.history().length - 1);
+      setCurrentMoveIndex(gameCopy.history().length - 1); // 下棋後回到最新位置
       return true;
     } catch (error) { return false; }
   }

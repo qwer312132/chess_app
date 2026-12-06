@@ -1,39 +1,38 @@
 interface MoveHistoryProps {
   history: string[];                    // All moves, e.g. ['e4', 'e5', 'Nf3']
-  currentMoveIndex: number;             // Currently viewed step (-1 = latest position)
+  currentMoveIndex: number;             // -1 = initial board, 0 = after first move, ..., history.length-1 = latest
   onSelectMove: (index: number) => void; // Notify parent "jump to step index"
 }
 
 function MoveHistory({ history, currentMoveIndex, onSelectMove }: MoveHistoryProps) {
-  const isAtLatest = currentMoveIndex === -1;
-  const isAtFirst = currentMoveIndex === 0;
-  const isAtLast = currentMoveIndex === history.length - 1;
+  const isAtInitial = currentMoveIndex === -1;
+  const isAtLatest = currentMoveIndex === history.length - 1;
 
   return (
     <>
       {/* 1. Navigation buttons */}
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
-        {/* Jump to first step */}
-        <button onClick={() => onSelectMove(0)} disabled={isAtFirst}>
+        {/* Jump to initial board */}
+        <button onClick={() => onSelectMove(-1)} disabled={isAtInitial}>
           |{'<'}
         </button>
-        {/* Previous step: if at latest, go to last historical step; otherwise step back */}
+        {/* Previous step */}
         <button
-          onClick={() => onSelectMove(isAtLatest ? history.length - 1 : currentMoveIndex - 1)}
-          disabled={isAtFirst}
+          onClick={() => onSelectMove(currentMoveIndex - 1)}
+          disabled={isAtInitial}
         >
           {'<'}
         </button>
-        {/* Next step: if at last historical step, go back to latest; otherwise step forward */}
+        {/* Next step */}
         <button
-          onClick={() => onSelectMove(isAtLast ? -1 : currentMoveIndex + 1)}
+          onClick={() => onSelectMove(currentMoveIndex + 1)}
           disabled={isAtLatest}
         >
           {'>'}
         </button>
-        {/* Jump to latest position */}
-        <button onClick={() => onSelectMove(-1)} disabled={isAtLatest}>
-          {'>'}|
+        {/* Jump to latest */}
+        <button onClick={() => onSelectMove(history.length - 1)} disabled={isAtLatest}>
+          {'>'}|{' '}
         </button>
       </div>
 
@@ -53,7 +52,8 @@ function MoveHistory({ history, currentMoveIndex, onSelectMove }: MoveHistoryPro
           const isWhiteMove = index % 2 === 0;
           const turnNumber = Math.floor(index / 2) + 1;
 
-          const isCurrent = index === (isAtLatest ? history.length - 1 : currentMoveIndex);
+          // Highlight the currently viewed step
+          const isCurrent = index === currentMoveIndex;
 
           return (
             <span key={index} style={{
